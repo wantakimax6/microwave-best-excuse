@@ -6,7 +6,8 @@
 // the microwave's defence for serving cold soup after two minutes of
 // faithful spinning. The gate requires UTF-8 text of 1 to 280
 // characters, a single line, so the program checks its own output
-// against those limits before it writes anything.
+// against those limits before it writes anything — including that
+// the line carries no leading or trailing white space.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -28,6 +29,16 @@ async function main(): Promise<void> {
   }
   if (EXCUSE.trim().length === 0) {
     throw new Error("Excuse must not be only white space.");
+  }
+  // A leading or trailing space is not caught by the whitespace-only
+  // check above, yet it would still be written to the entry file:
+  // the gate counts it toward the 280-character cap and the judge
+  // reads it as part of the line. Reject it here so a stray space
+  // can never slip into the submitted text.
+  if (EXCUSE !== EXCUSE.trim()) {
+    throw new Error(
+      "Excuse must not start or end with white space: leading or trailing spaces would be counted by the gate and shown to the judge.",
+    );
   }
   if (EXCUSE.includes("\n") || EXCUSE.includes("\r")) {
     throw new Error("Excuse must be a single line.");
